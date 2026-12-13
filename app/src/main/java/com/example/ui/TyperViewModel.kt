@@ -57,7 +57,6 @@ class TyperViewModel(
     val toastMessage: StateFlow<String?> = _toastMessage.asStateFlow()
 
     private val localSettingsFlow = MutableStateFlow(ServiceSettingsBridge.loadMirror(context))
-    private val localPhrasesFlow = MutableStateFlow(ServiceSettingsBridge.loadLocalPhrases(context))
 
     val appConfig: StateFlow<AppConfig> = repository.observeAppConfig()
         .stateIn(
@@ -96,17 +95,16 @@ class TyperViewModel(
         )
 
     val customPhrasesState: StateFlow<UiState<List<CustomPhrase>>> =
-        combine(
-            repository.observeCustomPhrases(deviceUserId),
-            localPhrasesFlow
-        ) { cloudList, localList ->
-            val merged = if (cloudList.isNotEmpty()) cloudList else localList
-            UiState.Success(merged) as UiState<List<CustomPhrase>>
-        }.stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-            initialValue = UiState.Success(localPhrasesFlow.value)
-        )
+        repository.observeCustomPhrases(deviceUserId)
+            .map { phrases ->
+                ServiceSettingsBridge.saveLocalPhrases(context, phrases)
+                UiState.Success(phrases) as UiState<List<CustomPhrase>>
+            }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+                initialValue = UiState.Success(ServiceSettingsBridge.loadLocalPhrases(context))
+            )
 
     val allUsersForAdmin: StateFlow<List<UserSubscription>> =
         repository.observeAllUsersForAdmin()
@@ -282,7 +280,7 @@ class TyperViewModel(
         viewModelScope.launch {
             repository.adminUpdateAppConfig(cfg)
                 .onSuccess { onResult(true, "Prices, Code & Notice saved") }
-                .onFailure { err -> onResult(false, err.localizedMessage ?: "Saved locally; cloud sync pending") }
+                .onFailure { err -> onResult(false, err.localizedMessage ?: "Failed to save config") }
         }
     }
 
@@ -358,7 +356,6 @@ class TyperViewModel(
             paymentMethod = prev.paymentMethod
         )
         localSettingsFlow.value = defaults
-        localPhrasesFlow.value = emptyList()
         ServiceSettingsBridge.saveMirror(context, defaults)
         ServiceSettingsBridge.saveLocalPhrases(context, emptyList())
         viewModelScope.launch {
@@ -371,28 +368,17 @@ class TyperViewModel(
     fun addCustomPhrase(text: String, category: PhraseCategory) {
         val trimmed = text.trim().take(160)
         if (trimmed.isEmpty()) return
-        val item = CustomPhrase(
-            id = "local_${System.currentTimeMillis()}",
-            userId = deviceUserId,
-            text = trimmed,
-            category = category.name
-        )
-        val next = listOf(item) + localPhrasesFlow.value
-        localPhrasesFlow.value = next
-        ServiceSettingsBridge.saveLocalPhrases(context, next)
-
         viewModelScope.launch {
             repository.addCustomPhrase(deviceUserId, trimmed, category)
+                .onSuccess { _toastMessage.value = "Saved \"$trimmed\"" }
+                .onFailure { err -> _toastMessage.value = err.localizedMessage ?: "Failed to save phrase" }
         }
-        _toastMessage.value = "Saved \"$trimmed\""
     }
 
     fun deleteCustomPhrase(phraseId: String) {
-        val next = localPhrasesFlow.value.filterNot { it.id == phraseId }
-        localPhrasesFlow.value = next
-        ServiceSettingsBridge.saveLocalPhrases(context, next)
         viewModelScope.launch {
             repository.deleteCustomPhrase(deviceUserId, phraseId)
+                .onFailure { err -> _toastMessage.value = err.localizedMessage ?: "Failed to delete phrase" }
         }
     }
 

@@ -1,11 +1,5 @@
 package com.example.model
 
-import androidx.annotation.Keep
-import com.google.firebase.Timestamp
-import com.google.firebase.firestore.DocumentId
-import com.google.firebase.firestore.IgnoreExtraProperties
-import com.google.firebase.firestore.ServerTimestamp
-
 enum class TypingSpeed(val label: String, val delayMs: Long) {
     SLOW("Slow", 240L),
     NORMAL("Normal", 100L),
@@ -76,22 +70,18 @@ sealed interface UiState<out T> {
     data class Error(val message: String) : UiState<Nothing>
 }
 
-@Keep
-@IgnoreExtraProperties
 data class AppConfig(
-    @DocumentId val id: String = "main",
+    val id: String = "main",
     val weeklyPrice: Long = 150L,
     val monthlyPrice: Long = 450L,
     val yearlyPrice: Long = 3500L,
     val secretCode: String = "1122",
     val appNotice: String = "",
-    @ServerTimestamp val updatedAt: Timestamp? = null
+    val updatedAtMillis: Long = 0L
 )
 
-@Keep
-@IgnoreExtraProperties
 data class UserSubscription(
-    @DocumentId val id: String = "",
+    val id: String = "",
     val userId: String = "",
     val displayName: String = "Yalla Player",
     val phoneOrId: String = "",
@@ -106,14 +96,12 @@ data class UserSubscription(
     val autoAlphaCount: Long = 3L,
     val autoNumbersCount: Long = 1L,
     val autoNamesCount: Long = 1L,
-    @ServerTimestamp val createdAt: Timestamp? = null,
-    @ServerTimestamp val updatedAt: Timestamp? = null
+    val createdAtMillis: Long = 0L,
+    val updatedAtMillis: Long = 0L
 ) {
     val planEnum: PlanType get() = PlanType.fromRaw(planType)
 }
 
-@Keep
-@IgnoreExtraProperties
 data class TyperSettings(
     val userId: String = "",
     val displayName: String = "Yalla Player",
@@ -151,15 +139,13 @@ data class TyperSettings(
         get() = !blocked && planActive && (planExpiresAtMillis == 0L || planExpiresAtMillis > System.currentTimeMillis())
 }
 
-@Keep
-@IgnoreExtraProperties
 data class CustomPhrase(
-    @DocumentId val id: String = "",
+    val id: String = "",
     val userId: String = "",
     val text: String = "",
     val category: String = PhraseCategory.WORD.name,
-    @ServerTimestamp val createdAt: Timestamp? = null,
-    @ServerTimestamp val updatedAt: Timestamp? = null
+    val createdAtMillis: Long = 0L,
+    val updatedAtMillis: Long = 0L
 ) {
     val categoryEnum: PhraseCategory get() = PhraseCategory.fromRaw(category)
 }

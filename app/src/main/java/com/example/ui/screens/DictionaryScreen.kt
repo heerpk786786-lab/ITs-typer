@@ -222,7 +222,7 @@ fun DictionaryScreen(
                                 fontSize = 15.sp
                             )
                             Text(
-                                text = "Tap 'Add' above to save your favorite Yalla Ludo names, phrases, or sentences in Firebase.",
+                                text = "Tap 'Add' above to save your favorite Yalla Ludo names, phrases, or sentences on device.",
                                 color = TextMuted,
                                 fontSize = 12.sp
                             )
