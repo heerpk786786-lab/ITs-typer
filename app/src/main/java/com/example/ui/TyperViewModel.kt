@@ -3,7 +3,6 @@ package com.example.ui
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import android.provider.Settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.DictionaryRepository
@@ -289,7 +288,7 @@ class TyperViewModel(
 
     fun toggleFloatingService(enabled: Boolean) {
         updateField("floatingEnabled", enabled)
-        if (enabled && Settings.canDrawOverlays(context)) {
+        if (enabled && PermissionsHelper.canDrawOverlays(context)) {
             startOverlayService(TyperOverlayService.ACTION_SHOW_LOGO)
         } else {
             startOverlayService(TyperOverlayService.ACTION_STOP)
@@ -299,7 +298,7 @@ class TyperViewModel(
     fun startOverlayIfPermitted() {
         val s = currentSettings()
         ServiceSettingsBridge.saveMirror(context, s)
-        if (s.floatingEnabled && Settings.canDrawOverlays(context)) {
+        if (s.floatingEnabled && PermissionsHelper.canDrawOverlays(context)) {
             startOverlayService(TyperOverlayService.ACTION_SHOW_LOGO)
         }
     }

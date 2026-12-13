@@ -27,7 +27,7 @@ data class TyperPermissionsStatus(
 object PermissionsHelper {
 
     fun checkAll(context: Context): TyperPermissionsStatus {
-        val overlay = Settings.canDrawOverlays(context)
+        val overlay = canDrawOverlays(context)
         val accessibility = isAccessibilityServiceEnabled(context)
         val battery = isIgnoringBatteryOptimizations(context)
         val mic = ContextCompat.checkSelfPermission(
@@ -51,6 +51,13 @@ object PermissionsHelper {
         )
     }
 
+    fun canDrawOverlays(context: Context): Boolean =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            Settings.canDrawOverlays(context)
+        } else {
+            true
+        }
+
     fun isAccessibilityServiceEnabled(context: Context): Boolean {
         if (TyperAccessibilityService.instance != null) return true
         val am = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
@@ -63,11 +70,13 @@ object PermissionsHelper {
     }
 
     fun isIgnoringBatteryOptimizations(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true
         val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return true
         return pm.isIgnoringBatteryOptimizations(context.packageName)
     }
 
     fun openOverlayPermissionSettings(context: Context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
         val intent = Intent(
             Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
             Uri.parse("package:${context.packageName}")
@@ -89,6 +98,7 @@ object PermissionsHelper {
     }
 
     fun requestIgnoreBatteryOptimizations(context: Context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
         val intent = Intent(
             Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
             Uri.parse("package:${context.packageName}")

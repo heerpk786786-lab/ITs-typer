@@ -9,7 +9,6 @@ import android.content.Intent
 import android.graphics.PixelFormat
 import android.os.Build
 import android.os.IBinder
-import android.provider.Settings
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -36,6 +35,7 @@ import com.example.engine.AutoTypeEngine
 import com.example.engine.VoiceTypingManager
 import com.example.model.CountTarget
 import com.example.model.TyperSettings
+import com.example.ui.PermissionsHelper
 import com.example.ui.components.FloatingTLogo
 import com.example.ui.components.TypeBoardPanel
 import com.example.ui.theme.ItsTyperTheme
@@ -101,7 +101,7 @@ class TyperOverlayService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (!Settings.canDrawOverlays(this)) {
+        if (!PermissionsHelper.canDrawOverlays(this)) {
             stopSelf()
             return START_NOT_STICKY
         }

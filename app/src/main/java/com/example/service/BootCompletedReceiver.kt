@@ -4,8 +4,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import android.provider.Settings
 import com.example.data.ServiceSettingsBridge
+import com.example.ui.PermissionsHelper
 
 class BootCompletedReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
@@ -15,7 +15,7 @@ class BootCompletedReceiver : BroadcastReceiver() {
             action == "android.intent.action.QUICKBOOT_POWERON"
         ) {
             val settings = ServiceSettingsBridge.loadMirror(context)
-            if (settings.floatingEnabled && Settings.canDrawOverlays(context)) {
+            if (settings.floatingEnabled && PermissionsHelper.canDrawOverlays(context)) {
                 val serviceIntent = Intent(context, TyperOverlayService::class.java).apply {
                     this.action = TyperOverlayService.ACTION_START
                 }

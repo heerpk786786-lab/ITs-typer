@@ -6,10 +6,10 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import com.example.data.ServiceSettingsBridge
+import com.example.ui.PermissionsHelper
 
 class TyperAccessibilityService : AccessibilityService() {
 
@@ -34,7 +34,7 @@ class TyperAccessibilityService : AccessibilityService() {
 
     private fun syncOverlayVisibility(foregroundPkg: String) {
         val settings = ServiceSettingsBridge.liveSettings.value
-        if (!settings.floatingEnabled || !Settings.canDrawOverlays(applicationContext)) return
+        if (!settings.floatingEnabled || !PermissionsHelper.canDrawOverlays(applicationContext)) return
 
         val shouldShow = !settings.onlyForYallaLudo || ServiceSettingsBridge.isYallaLudoPackage(foregroundPkg)
         val intent = Intent(applicationContext, TyperOverlayService::class.java).apply {
