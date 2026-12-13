@@ -1,0 +1,6 @@
+{
+  "name": "ITS TYPER",
+  "description": "Floating auto-type board with word, alphabet, number, name auto-send and voice typing for Yalla Ludo.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

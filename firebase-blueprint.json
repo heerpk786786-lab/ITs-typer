@@ -1,0 +1,89 @@
+{
+  "entities": {
+    "AppConfig": {
+      "title": "AppConfig",
+      "description": "Global dynamic pricing, secret admin code, and home notice controlled by Secret Admin Panel",
+      "type": "object",
+      "properties": {
+        "weeklyPrice": { "type": "integer" },
+        "monthlyPrice": { "type": "integer" },
+        "yearlyPrice": { "type": "integer" },
+        "secretCode": { "type": "string" },
+        "appNotice": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["weeklyPrice", "monthlyPrice", "yearlyPrice", "secretCode", "appNotice", "updatedAt"]
+    },
+    "UserSubscription": {
+      "title": "UserSubscription",
+      "description": "Device-scoped user record, active plan, payment method, and admin block status",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "phoneOrId": { "type": "string" },
+        "planType": {
+          "type": "string",
+          "enum": ["NONE", "FREE_TRIAL", "WEEKLY", "MONTHLY", "YEARLY"]
+        },
+        "planActive": { "type": "boolean" },
+        "blocked": { "type": "boolean" },
+        "planExpiresAtMillis": { "type": "integer" },
+        "paymentMethod": { "type": "string" },
+        "onlyForYallaLudo": { "type": "boolean" },
+        "typingSpeed": { "type": "string", "enum": ["SLOW", "NORMAL", "FAST", "ULTRA_FAST"] },
+        "autoWordsCount": { "type": "integer" },
+        "autoAlphaCount": { "type": "integer" },
+        "autoNumbersCount": { "type": "integer" },
+        "autoNamesCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "phoneOrId",
+        "planType",
+        "planActive",
+        "blocked",
+        "planExpiresAtMillis",
+        "paymentMethod",
+        "onlyForYallaLudo",
+        "typingSpeed",
+        "autoWordsCount",
+        "autoAlphaCount",
+        "autoNumbersCount",
+        "autoNamesCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomPhrase": {
+      "title": "CustomPhrase",
+      "description": "Custom quick names, words, and sentences saved by user",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "text": { "type": "string" },
+        "category": { "type": "string", "enum": ["NAME", "WORD", "SENTENCE"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "text", "category", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/app_config/{configId}": {
+      "schema": { "$ref": "#/entities/AppConfig" },
+      "description": "Dynamic plan pricing, secret code, and notice banner"
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserSubscription" },
+      "description": "User subscription and settings document keyed by device ID or user number"
+    },
+    "/users/{userId}/phrases/{phraseId}": {
+      "schema": { "$ref": "#/entities/CustomPhrase" },
+      "description": "Custom quick phrases for a user"
+    }
+  }
+}

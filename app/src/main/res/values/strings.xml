@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">ITS TYPER</string>
+    <string name="accessibility_service_description">Detects when Yalla Ludo is open and sends your auto-typed words, names, and numbers into Yalla Ludo chat.</string>
+</resources>

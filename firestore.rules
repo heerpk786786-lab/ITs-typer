@@ -1,0 +1,139 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidCount(val) {
+      return val is int && val >= 1 && val <= 50;
+    }
+
+    function isValidPrice(val) {
+      return val is int && val >= 0 && val <= 1000000;
+    }
+
+    function isValidAppConfig(data) {
+      return isValidPrice(data.weeklyPrice) &&
+             isValidPrice(data.monthlyPrice) &&
+             isValidPrice(data.yearlyPrice) &&
+             data.secretCode is string && data.secretCode.size() >= 2 && data.secretCode.size() <= 20 &&
+             data.appNotice is string && data.appNotice.size() <= 300 &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidUserSubscription(data, userId) {
+      return data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.phoneOrId is string && data.phoneOrId.size() >= 1 && data.phoneOrId.size() <= 40 &&
+             data.planType in ['NONE', 'FREE_TRIAL', 'WEEKLY', 'MONTHLY', 'YEARLY'] &&
+             data.planActive is bool &&
+             data.blocked is bool &&
+             data.planExpiresAtMillis is int && data.planExpiresAtMillis >= 0 &&
+             data.paymentMethod is string && data.paymentMethod.size() <= 40 &&
+             data.onlyForYallaLudo is bool &&
+             data.typingSpeed in ['SLOW', 'NORMAL', 'FAST', 'ULTRA_FAST'] &&
+             isValidCount(data.autoWordsCount) &&
+             isValidCount(data.autoAlphaCount) &&
+             isValidCount(data.autoNumbersCount) &&
+             isValidCount(data.autoNamesCount) &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCustomPhrase(data, userId) {
+      return data.userId == userId &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 160 &&
+             data.category in ['NAME', 'WORD', 'SENTENCE'] &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /app_config/{configId} {
+      allow get: if isValidId(configId);
+      allow list: if true;
+
+      allow create: if configId == 'main' &&
+                       incoming().keys().hasAll([
+                         'weeklyPrice', 'monthlyPrice', 'yearlyPrice', 'secretCode', 'appNotice', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'weeklyPrice', 'monthlyPrice', 'yearlyPrice', 'secretCode', 'appNotice', 'updatedAt'
+                       ]) &&
+                       isValidAppConfig(incoming());
+
+      allow update: if configId == 'main' &&
+                       isValidAppConfig(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'weeklyPrice', 'monthlyPrice', 'yearlyPrice', 'secretCode', 'appNotice', 'updatedAt'
+                       ]);
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId);
+      allow list: if true;
+
+      allow create: if isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'phoneOrId', 'planType', 'planActive', 'blocked',
+                         'planExpiresAtMillis', 'paymentMethod', 'onlyForYallaLudo', 'typingSpeed',
+                         'autoWordsCount', 'autoAlphaCount', 'autoNumbersCount', 'autoNamesCount',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'phoneOrId', 'planType', 'planActive', 'blocked',
+                         'planExpiresAtMillis', 'paymentMethod', 'onlyForYallaLudo', 'typingSpeed',
+                         'autoWordsCount', 'autoAlphaCount', 'autoNumbersCount', 'autoNamesCount',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt <= request.time &&
+                       isValidUserSubscription(incoming(), userId);
+
+      allow update: if isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidUserSubscription(incoming(), userId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'phoneOrId', 'planType', 'planActive', 'blocked',
+                         'planExpiresAtMillis', 'paymentMethod', 'onlyForYallaLudo', 'typingSpeed',
+                         'autoWordsCount', 'autoAlphaCount', 'autoNumbersCount', 'autoNamesCount',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isValidId(userId);
+    }
+
+    match /users/{userId}/phrases/{phraseId} {
+      allow get: if isValidId(userId) && isValidId(phraseId);
+      allow list: if isValidId(userId);
+
+      allow create: if isValidId(userId) &&
+                       isValidId(phraseId) &&
+                       incoming().keys().hasAll(['userId', 'text', 'category', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'text', 'category', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt <= request.time &&
+                       isValidCustomPhrase(incoming(), userId);
+
+      allow update: if isValidId(userId) &&
+                       isValidId(phraseId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidCustomPhrase(incoming(), userId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['text', 'category', 'updatedAt']);
+
+      allow delete: if isValidId(userId) && isValidId(phraseId);
+    }
+  }
+}
